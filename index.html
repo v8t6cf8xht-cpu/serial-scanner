@@ -1,210 +1,435 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>序號掃描工具</title>
-<script src="https://unpkg.com/html5-qrcode" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1976d2">
+<title>庫存掃描系統</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial,"Noto Sans TC",sans-serif;background:#f3f5f7;color:#222}
-.wrap{max-width:650px;margin:auto;padding:14px}.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px #00000012}
-h1{font-size:24px;margin:4px 0 16px;text-align:center}
-label{font-weight:bold;display:block;margin-bottom:7px}
-input,button,select{font-size:18px;border-radius:10px;border:1px solid #ccc;padding:12px;width:100%}
-input{margin-bottom:12px}
-.mode{display:flex;gap:8px}.mode button{flex:1;background:#eee}.mode button.active{background:#222;color:#fff}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-button{border:0;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
-button.secondary{background:#64748b}.danger{background:#dc2626}.success{background:#16a34a}
-#reader{width:100%;overflow:hidden;border-radius:12px;margin-top:12px}
-.status{text-align:center;font-size:20px;font-weight:bold;margin:10px 0}
-.count{font-size:32px;text-align:center;font-weight:bold}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}
-.small{font-size:13px;color:#666}.hidden{display:none!important}
-#manual{margin-top:10px}.row{display:flex;gap:8px}.row input{flex:1;margin:0}.row button{width:120px}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font-family:Arial,"Microsoft JhengHei",sans-serif;background:#f3f5f8;color:#222}
+.container{max-width:760px;margin:auto;padding:14px;background:#fff;border-radius:14px;box-shadow:0 2px 12px #0001}
+h2{text-align:center;margin:8px 0 14px}h3{margin:20px 0 8px}
+button{min-height:43px;padding:10px 12px;border:0;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.99)}
+input{width:100%;padding:12px;border:1px solid #cbd1d8;border-radius:8px;font-size:16px;min-width:0;background:#fff}
+label{display:block;font-weight:bold;margin:12px 0 5px;color:#444}
+.button-row{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+.button-row button{flex:1;min-width:76px}
+.flex-row{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.flex-left{width:46%;min-width:0}.flex-right{flex:1;min-width:0}
+#video{width:100%;aspect-ratio:1/1;object-fit:cover;border:2px solid #d2d7de;border-radius:10px;background:#111}
+.status{font-size:13px;color:#555;margin-top:7px;min-height:18px;line-height:1.5}
+#rescanBtn{background:#1976d2;color:#fff}#stopScanBtn{background:#e53935;color:#fff}
+#locationBtns button{background:#2196f3;color:#fff;min-width:18%}
+#packBtns button{background:#607d8b;color:#fff}
+.optionBtn.selected{outline:3px solid #222;outline-offset:-3px;filter:brightness(.82)}
+#packBtns button.selected{background:#263238;color:#ffeb3b}
+.red{background:#f44336;color:#fff}.orange{background:#ff9800;color:#fff}.green{background:#4caf50;color:#fff}.gray{background:#888;color:#fff}
+.total-box{margin-top:12px;padding:14px;background:#e8f5e9;border-radius:10px;text-align:center}
+.total-number{font-size:30px;font-weight:bold;color:#16833b}
+.master-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin:12px 0 16px;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:10px}
+.master-summary-title{font-weight:bold}.master-count{font-size:13px;color:#555;margin-top:4px}.master-count strong{font-size:23px;color:#16833b}
+#openMasterBtn{background:#1976d2;color:#fff;white-space:nowrap}
+.panel{margin-top:16px;padding:12px;background:#f7f9fc;border:1px solid #e0e5eb;border-radius:10px}
+.small-note{font-size:13px;color:#666;line-height:1.55;margin:6px 0}
+.table-wrap{overflow-x:auto;width:100%}
+table{width:100%;border-collapse:collapse;margin-top:10px;min-width:680px}
+th,td{border:1px solid #ddd;padding:8px;text-align:center;font-size:13px;overflow-wrap:anywhere}
+th{background:#eaf0f6}.deleteBtn{color:#c62828;font-weight:bold;cursor:pointer}
+#saveBtn{background:#ffeb3b;color:#222;flex:1}#exportBtn{background:#ff9800;color:#fff;flex:1}
+
+/* 料件主檔彈出視窗 */
+.master-modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.58);padding:12px;align-items:center;justify-content:center}
+.master-modal.show{display:flex}
+.master-window{width:100%;max-width:680px;max-height:88vh;background:#fff;border-radius:14px;padding:15px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px #0003}
+.master-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.master-header h3{margin:0 0 4px}.master-header small{color:#666}
+#closeMasterBtn{width:40px;min-width:40px;padding:0;border-radius:50%;background:#eee;color:#333;font-size:19px}
+#masterSearch{margin-bottom:10px}
+.master-list-wrap{overflow:auto;flex:1;min-height:100px}
+.master-table{min-width:0;table-layout:fixed;margin:0}
+.master-table th{position:sticky;top:0;z-index:1}
+.master-table th:first-child,.master-table td:first-child{width:42%;font-weight:bold}
+.master-table th,.master-table td{text-align:left;padding:9px 7px;font-size:13px;overflow-wrap:anywhere}
+.master-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px}
+.master-footer span{font-size:13px;color:#666}
+#closeMasterFooter{background:#1976d2;color:#fff;min-width:85px}
+.empty-row{text-align:center!important;color:#777;padding:20px!important}
+@media(max-width:480px){body{padding:6px}.container{padding:10px}.flex-row{gap:8px}.flex-left{width:43%}button{font-size:13px;padding:9px 7px}#locationBtns button{min-width:28%}.master-window{padding:12px}.master-table th,.master-table td{font-size:12px;padding:8px 5px}}
 </style>
-<style>
-.camera-card{padding:0;overflow:hidden}
-.camera-card #reader{order:1}
-.camera-card .camera-head{order:0}
-</style></head>
+</head>
 <body>
-<div class="wrap">
-  <div class="card">
-    <h1>📷 序號掃描工具</h1>
-    <label>② 掃描方式</label>
-    <div class="mode">
-      <button id="qrBtn" class="active" onclick="setMode('QR_CODE')">QR Code</button>
-      <button id="barBtn" onclick="setMode('BARCODE')">二維/條碼</button>
+<div class="container">
+  <h2>📦 庫存掃描系統</h2>
+
+  <!-- 平常只顯示筆數；按鈕才開啟完整料件清單 -->
+  <div class="master-summary">
+    <div>
+      <div class="master-summary-title">📚 料件主檔</div>
+      <div class="master-count">目前共 <strong id="masterCount">0</strong> 筆資料</div>
     </div>
-    <p class="small">先輸入型號，再開啟相機。掃描成功後會自動連續累積序號。</p>
+    <button type="button" id="openMasterBtn">📋 查看料件</button>
   </div>
 
-  <div class="card">
-    <label for="model">型號</label>
-    <input id="model" placeholder="例如：ABC-123" autocomplete="off">
-    <div class="count"><span id="count">0</span></div>
-    <div class="status" id="status">尚未開始</div>
-    <div class="actions">
-      <button class="success" onclick="startScan()">開啟相機掃描</button>
-      <button class="secondary" onclick="stopScan()">停止相機</button>
-    </div>
-    <div id="reader" class="hidden"></div>
-  </div>
-
-  <div class="card">
-    <label>③ 手動輸入序號</label>
-    <div class="row">
-      <input id="manual" placeholder="輸入序號">
-      <button onclick="addManual()">加入</button>
+  <div class="flex-row">
+    <div class="flex-left"><video id="video" autoplay playsinline muted></video></div>
+    <div class="flex-right">
+      <label for="item">料號</label>
+      <input type="text" id="item" placeholder="掃描或手動輸入" autocomplete="off">
+      <label for="model">型號／品名</label>
+      <input type="text" id="model" readonly placeholder="依料件主檔自動帶出">
     </div>
   </div>
+  <div class="status" id="cameraStatus">請按「啟動相機」，並允許瀏覽器使用相機。</div>
+  <div class="button-row">
+    <button type="button" id="rescanBtn">啟動相機／重新掃描</button>
+    <button type="button" id="stopScanBtn">停止掃描</button>
+  </div>
 
-  <div class="card">
-    <label>已掃描清單</label>
-    <div style="overflow:auto;max-height:420px">
-      <table>
-        <thead><tr><th>#</th><th>型號</th><th>序號</th><th>時間</th><th></th></tr></thead>
-        <tbody id="list"></tbody>
+  <label>儲位</label>
+  <div class="button-row" id="locationBtns">
+    <button type="button" class="optionBtn" data-value="C10-1">C10-1</button>
+    <button type="button" class="optionBtn" data-value="C10-2">C10-2</button>
+    <button type="button" class="optionBtn" data-value="C10-3">C10-3</button>
+    <button type="button" class="optionBtn" data-value="C10-4">C10-4</button>
+    <button type="button" class="optionBtn" data-value="C10-5">C10-5</button>
+  </div>
+
+  <label>每箱入數</label>
+  <div class="button-row" id="packBtns">
+    <button type="button" class="optionBtn" data-value="12">12 入</button>
+    <button type="button" class="optionBtn" data-value="18">18 入</button>
+    <button type="button" class="optionBtn" data-value="30">30 入</button>
+  </div>
+
+  <label for="boxQty">箱數</label>
+  <input type="number" id="boxQty" placeholder="請輸入箱數" min="0" step="1" inputmode="numeric">
+  <label for="looseQty">散裝數量</label>
+  <input type="number" id="looseQty" placeholder="請輸入散裝數量" min="0" step="1" inputmode="numeric">
+  <div class="total-box"><div>庫存總數</div><div class="total-number" id="totalQty">0</div><div>個</div></div>
+
+  <label>備註</label>
+  <div class="button-row" id="noteBtns">
+    <button type="button" class="optionBtn red" data-value="不良">不良</button>
+    <button type="button" class="optionBtn orange" data-value="待修">待修</button>
+    <button type="button" class="optionBtn green" data-value="待歸位">待歸位</button>
+    <button type="button" class="optionBtn gray" data-value="其他">其他</button>
+  </div>
+  <input type="text" id="noteInput" placeholder="請輸入其他原因" style="display:none;margin-top:8px">
+
+  <div class="button-row" style="margin-top:15px">
+    <button type="button" id="saveBtn">儲存</button>
+    <button type="button" id="exportBtn">匯出庫存紀錄</button>
+  </div>
+
+  <h3>📋 庫存紀錄</h3>
+  <div class="small-note">紀錄會自動保存在目前這台裝置的瀏覽器中。清除瀏覽器資料或更換裝置前，請先匯出備份。</div>
+  <div class="table-wrap">
+    <table id="recordTable">
+      <thead><tr><th>時間</th><th>料號</th><th>型號</th><th>儲位</th><th>每箱入數</th><th>箱數</th><th>散裝</th><th>總數</th><th>備註</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 料件主檔彈出視窗 -->
+<div id="masterModal" class="master-modal" role="dialog" aria-modal="true" aria-labelledby="masterTitle">
+  <div class="master-window">
+    <div class="master-header">
+      <div>
+        <h3 id="masterTitle">📋 料件主檔清單</h3>
+        <small id="modalMasterCount">共 0 筆資料</small>
+      </div>
+      <button type="button" id="closeMasterBtn" aria-label="關閉">✕</button>
+    </div>
+    <input type="search" id="masterSearch" placeholder="🔍 搜尋料號或型號／品名…" autocomplete="off">
+    <div class="master-list-wrap">
+      <table class="master-table">
+        <thead><tr><th>料號</th><th>型號／品名</th></tr></thead>
+        <tbody id="masterList"></tbody>
       </table>
     </div>
-    <div class="actions">
-      <button class="success" onclick="exportExcel()">匯出 Excel</button>
-      <button class="danger" onclick="clearAll()">清除全部</button>
+    <div class="master-footer">
+      <span id="masterResultCount">顯示 0 筆</span>
+      <button type="button" id="closeMasterFooter">關閉視窗</button>
     </div>
   </div>
 </div>
 
 <script>
-let mode='QR_CODE';
-let scanner=null;
-let running=false;
-let records=[];
-let lastText='';
-let lastTime=0;
+'use strict';
+const $ = id => document.getElementById(id);
+const RECORD_KEY = 'inventoryScan_records_v2';
 
-function setMode(m){
-  mode=m;
-  document.getElementById('qrBtn').classList.toggle('active',m==='QR_CODE');
-  document.getElementById('barBtn').classList.toggle('active',m==='BARCODE');
-  setStatus(m==='QR_CODE'?'QR Code 模式':'二維/條碼模式');
+// ==========================================================
+// 料件基本資料：直接在此新增或刪除，不需要上傳 Excel
+// 新增格式："新料號": "型號／品名",
+// 刪除時刪除整行；最後一筆後面不加逗號也可以。
+// 料號會完整比對，只忽略輸入內容前後空白，不會刪除連字號或改大小寫。
+// ==========================================================
+const DEFAULT_ITEM_MODEL_MAP = {
+  "A115000100": "電源變壓器BAW-RA KG- 9V1.3A",
+  "A115000300": "Optical head",
+  "A115000400": "Signal cable",
+  "A1240001-00": "電表電池 FDK-CR2/3-8LHT-CN240S",
+  "A1240002-00": "AMI電表電池 TOSHIBA ER4V 3.6V-1200mAh",
+  "A124902300": "插座組立圓表",
+  "AC1XXXXX220N": "箱體內含 BAW-2ACBA計費電表+BAW-RL讀卡機",
+  "AN00X000110D": "MPC-20D 雙向地插110V",
+  "AN00X000110S": "MPC-20S 單向地插110V",
+  "C111700153-00": "EPE / 35*5*1 cm (三相用)"
+};
+
+let itemModelMap = { ...DEFAULT_ITEM_MODEL_MAP };
+let records = [];
+let selectedLocation = '';
+let selectedPack = 0;
+let selectedNote = '';
+const video = $('video');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+let stream = null;
+let scanning = false;
+let animationId = null;
+
+function safeLoad(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
 }
+function saveRecords() {
+  try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); }
+  catch (e) { alert('儲存失敗：瀏覽器儲存空間可能不足，請先匯出備份。'); }
+  renderRecords();
+}
+function updateModel() {
+  const code = $('item').value.trim();
+  $('model').value = Object.prototype.hasOwnProperty.call(itemModelMap, code) ? itemModelMap[code] : '';
+}
+$('item').addEventListener('input', updateModel);
 
-function setStatus(t){document.getElementById('status').textContent=t}
-
-async function startScan(){
-  const model=document.getElementById('model').value.trim();
-  if(!model){alert('請先輸入型號');document.getElementById('model').focus();return}
-  if(running)return;
-  if(typeof Html5Qrcode==='undefined'){alert('掃描元件尚未載入，請確認網路後重新整理');return}
-  document.getElementById('reader').classList.remove('hidden');
-  scanner=new Html5Qrcode('reader');
-  const formats = mode==='QR_CODE'
-    ? [Html5QrcodeSupportedFormats.QR_CODE]
-    : [
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.CODE_93,
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.ITF
-      ];
-  const config={fps:10,qrbox:{width:280,height:180},formatsToSupport:formats};
-  try{
-    await scanner.start({facingMode:'environment'},config,onScanSuccess,onScanError);
-    running=true;setStatus('掃描中… 對準序號');
-  }catch(e){
-    setStatus('無法開啟相機');
-    alert('無法開啟相機。請使用 HTTPS 網址，並允許瀏覽器使用相機。');
-    document.getElementById('reader').classList.add('hidden');
+// 相機必須由使用者按按鈕啟動；網頁載入時不會自動要求相機權限。
+async function startCamera() {
+  stopCamera(false);
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('cameraStatus').textContent = '無法使用相機：請透過 GitHub Pages 的 https:// 網址開啟，不要直接以檔案方式開啟。';
+    return;
+  }
+  if (!window.jsQR) {
+    $('cameraStatus').textContent = 'QR 掃描程式載入失敗，請確認網路連線後重新整理網頁。';
+    return;
+  }
+  $('cameraStatus').textContent = '正在啟動相機，請允許瀏覽器使用相機…';
+  try {
+    let s;
+    try {
+      s = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:720 } } });
+    } catch (e) {
+      s = await navigator.mediaDevices.getUserMedia({ audio:false, video:true });
+    }
+    stream = s;
+    video.srcObject = stream;
+    await video.play();
+    scanning = true;
+    $('cameraStatus').textContent = '相機掃描中，請將 QR Code 對準鏡頭。';
+    scanFrame();
+  } catch (err) {
+    let msg = err.message || '未知錯誤';
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') msg = '相機權限被拒絕。請到網址列左側網站設定，將相機改為允許後再試。';
+    else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') msg = '找不到可用相機，請確認裝置有相機。';
+    else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') msg = '相機可能正被其他程式或分頁使用，請關閉後再試。';
+    else if (err.name === 'NotSupportedError' || err.name === 'SecurityError') msg = '瀏覽器不支援或網頁不是安全連線，請使用最新版 Chrome／Safari 並透過 HTTPS 開啟。';
+    $('cameraStatus').textContent = '相機啟動失敗：' + msg;
   }
 }
-
-function onScanSuccess(text){
-  const now=Date.now();
-  if(text===lastText && now-lastTime<1800)return;
-  lastText=text;lastTime=now;
-  addRecord(text);
+function stopCamera(showStatus = true) {
+  scanning = false;
+  if (animationId !== null) { cancelAnimationFrame(animationId); animationId = null; }
+  if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+  video.srcObject = null;
+  if (showStatus) $('cameraStatus').textContent = '相機已停止。';
 }
-
-function onScanError(){}
-
-async function stopScan(){
-  if(scanner && running){
-    try{await scanner.stop()}catch(e){}
-    try{scanner.clear()}catch(e){}
+function scanFrame() {
+  if (!scanning) return;
+  if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth && video.videoHeight) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    try {
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const result = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts:'dontInvert' });
+      if (result && result.data) {
+        $('item').value = result.data.trim();
+        updateModel();
+        stopCamera(false);
+        $('cameraStatus').textContent = '掃描完成：' + $('item').value;
+        return;
+      }
+    } catch (e) {
+      $('cameraStatus').textContent = '讀取影像失敗，請重新啟動相機。';
+    }
   }
-  running=false;scanner=null;
-  document.getElementById('reader').classList.add('hidden');
-  setStatus('已停止');
+  animationId = requestAnimationFrame(scanFrame);
 }
+$('rescanBtn').addEventListener('click', startCamera);
+$('stopScanBtn').addEventListener('click', () => stopCamera(true));
 
-function addManual(){
-  const el=document.getElementById('manual');
-  const text=el.value.trim();
-  if(!text)return;
-  addRecord(text);
-  el.value='';el.focus();
+function setupButtons(id, callback) {
+  document.querySelectorAll('#' + id + ' button').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    callback(btn.dataset.value);
+  }));
 }
-
-function addRecord(serial){
-  const model=document.getElementById('model').value.trim();
-  if(!model){alert('請先輸入型號');return}
-  const duplicate=records.some(r=>r.serial===serial);
-  if(duplicate){setStatus('⚠️ 重複序號：'+serial);return}
-  records.push({model,serial,time:new Date()});
-  render();
-  setStatus('✓ 已加入：'+serial);
+setupButtons('locationBtns', value => { selectedLocation = value; });
+setupButtons('packBtns', value => { selectedPack = Number(value); calculateTotal(); });
+setupButtons('noteBtns', value => {
+  selectedNote = value;
+  $('noteInput').style.display = value === '其他' ? 'block' : 'none';
+  if (value !== '其他') $('noteInput').value = '';
+});
+function getNumber(id) {
+  const value = $(id).value.trim();
+  return value === '' ? 0 : Number(value);
 }
+function calculateTotal() {
+  const total = getNumber('boxQty') * selectedPack + getNumber('looseQty');
+  $('totalQty').textContent = Number.isFinite(total) ? total.toLocaleString() : '0';
+  return total;
+}
+$('boxQty').addEventListener('input', calculateTotal);
+$('looseQty').addEventListener('input', calculateTotal);
 
-function removeRecord(i){records.splice(i,1);render()}
-
-function render(){
-  document.getElementById('count').textContent=records.length;
-  const tbody=document.getElementById('list');
-  tbody.innerHTML='';
-  records.forEach((r,i)=>{
-    const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${i+1}</td><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.serial)}</td><td>${formatTime(r.time)}</td><td><button class="danger" style="padding:6px;font-size:13px" onclick="removeRecord(${i})">刪除</button></td>`;
-    tbody.appendChild(tr);
+function addRecord() {
+  const item = $('item').value.trim();
+  const model = $('model').value;
+  const boxes = $('boxQty').value.trim();
+  const loose = $('looseQty').value.trim();
+  const total = calculateTotal();
+  const note = selectedNote === '其他' ? $('noteInput').value.trim() : selectedNote;
+  if (!item) return alert('請先掃描或輸入料號');
+  if (!selectedLocation) return alert('請選擇儲位');
+  if (!selectedPack) return alert('請選擇每箱入數');
+  if (boxes === '' && loose === '') return alert('請輸入箱數或散裝數量');
+  if ((boxes !== '' && (!Number.isInteger(Number(boxes)) || Number(boxes) < 0)) || (loose !== '' && (!Number.isInteger(Number(loose)) || Number(loose) < 0))) return alert('箱數及散裝數量必須為非負整數');
+  if (!Number.isFinite(total) || total <= 0) return alert('總數必須大於 0');
+  if (!selectedNote) return alert('請選擇備註；如無備註可選「其他」並輸入「無」');
+  if (selectedNote === '其他' && !note) return alert('請輸入其他備註原因');
+  records.unshift({
+    time:new Date().toLocaleString('zh-TW', { hour12:false }), item, model,
+    location:selectedLocation, pack:selectedPack, boxes:boxes || 0, loose:loose || 0, total, note
+  });
+  saveRecords();
+  resetForm();
+  alert('儲存成功！');
+}
+$('saveBtn').addEventListener('click', addRecord);
+function resetForm() {
+  ['item','model','boxQty','looseQty','noteInput'].forEach(id => $(id).value = '');
+  $('noteInput').style.display = 'none';
+  $('totalQty').textContent = '0';
+  selectedLocation = '';
+  selectedPack = 0;
+  selectedNote = '';
+  document.querySelectorAll('.optionBtn').forEach(btn => btn.classList.remove('selected'));
+}
+function renderRecords() {
+  const tbody = $('recordTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  records.forEach((record, index) => {
+    const row = tbody.insertRow();
+    [record.time,record.item,record.model,record.location,record.pack,record.boxes,record.loose,record.total,record.note].forEach(value => {
+      row.insertCell().textContent = value ?? '';
+    });
+    const cell = row.insertCell();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '刪除';
+    btn.className = 'deleteBtn';
+    btn.style.background = 'transparent';
+    btn.style.minHeight = 'auto';
+    btn.style.padding = '4px';
+    btn.addEventListener('click', () => {
+      if (confirm('確定刪除此筆紀錄？')) { records.splice(index, 1); saveRecords(); }
+    });
+    cell.appendChild(btn);
   });
 }
 
-function formatTime(d){
-  const p=n=>String(n).padStart(2,'0');
-  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+// 料件主檔：預設只顯示筆數，點擊按鈕才載入清單視窗。
+function updateMasterCount() {
+  const count = Object.keys(DEFAULT_ITEM_MODEL_MAP).length;
+  $('masterCount').textContent = count;
+  $('modalMasterCount').textContent = '共 ' + count + ' 筆資料';
 }
-function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-
-async function exportExcel(){
-  if(!records.length){alert('目前沒有資料可匯出');return}
-  if(typeof ExcelJS==='undefined'){alert('Excel 元件尚未載入，請確認網路後重試');return}
-  const wb=new ExcelJS.Workbook();
-  const ws=wb.addWorksheet('序號');
-  ws.columns=[
-    {header:'型號',key:'model',width:24},
-    {header:'序號',key:'serial',width:30},
-    {header:'掃描時間',key:'time',width:22}
-  ];
-  records.forEach(r=>ws.addRow({model:r.model,serial:r.serial,time:formatTime(r.time)}));
-  ws.getRow(1).font={bold:true};
-  ws.views=[{state:'frozen',ySplit:1}];
-  const buffer=await wb.xlsx.writeBuffer();
-  const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=`序號掃描_${new Date().toISOString().slice(0,10)}.xlsx`;
-  a.click();URL.revokeObjectURL(a.href);
-}
-
-function clearAll(){
-  if(!records.length)return;
-  if(confirm('確定要清除全部掃描資料嗎？')){
-    records=[];render();setStatus('已清除');
+function renderMasterList() {
+  const keyword = $('masterSearch').value.trim().toLocaleLowerCase();
+  const tbody = $('masterList');
+  tbody.innerHTML = '';
+  const entries = Object.entries(DEFAULT_ITEM_MODEL_MAP)
+    .sort((a,b) => a[0].localeCompare(b[0]))
+    .filter(([code, model]) => code.toLocaleLowerCase().includes(keyword) || model.toLocaleLowerCase().includes(keyword));
+  if (!entries.length) {
+    const row = tbody.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = 2;
+    cell.className = 'empty-row';
+    cell.textContent = '沒有找到符合的料件資料';
+  } else {
+    entries.forEach(([code, model]) => {
+      const row = tbody.insertRow();
+      row.insertCell().textContent = code;
+      row.insertCell().textContent = model;
+    });
   }
+  $('masterResultCount').textContent = keyword ? '搜尋結果：' + entries.length + ' / ' + Object.keys(DEFAULT_ITEM_MODEL_MAP).length + ' 筆' : '顯示全部 ' + entries.length + ' 筆';
 }
-document.getElementById('manual').addEventListener('keydown',e=>{if(e.key==='Enter')addManual()});
+function openMasterWindow() {
+  $('masterSearch').value = '';
+  renderMasterList();
+  updateMasterCount();
+  $('masterModal').classList.add('show');
+  $('masterSearch').focus();
+}
+function closeMasterWindow() { $('masterModal').classList.remove('show'); }
+$('openMasterBtn').addEventListener('click', openMasterWindow);
+$('closeMasterBtn').addEventListener('click', closeMasterWindow);
+$('closeMasterFooter').addEventListener('click', closeMasterWindow);
+$('masterSearch').addEventListener('input', renderMasterList);
+$('masterModal').addEventListener('click', event => { if (event.target === $('masterModal')) closeMasterWindow(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMasterWindow(); });
+
+function localDate() {
+  const date = new Date();
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+}
+function downloadCsv(filename, rows) {
+  const csv = '\uFEFF' + rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('exportBtn').addEventListener('click', () => {
+  if (!records.length) return alert('目前沒有資料可以匯出');
+  const rows = [['時間','料號','型號／品名','儲位','每箱入數','箱數','散裝','總數','備註'], ...records.map(r => [r.time,r.item,r.model,r.location,r.pack,r.boxes,r.loose,r.total,r.note])];
+  downloadCsv('庫存紀錄_' + localDate() + '.csv', rows);
+});
+
+// 初始化：料件主檔永遠以程式碼中的 DEFAULT_ITEM_MODEL_MAP 為準；舊庫存紀錄保留。
+records = safeLoad(RECORD_KEY, []);
+if (!Array.isArray(records)) records = [];
+updateMasterCount();
+renderRecords();
+updateModel();
 </script>
 </body>
 </html>
